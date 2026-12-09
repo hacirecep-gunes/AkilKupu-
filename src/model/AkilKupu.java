@@ -5,19 +5,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-// Akil kupu sinifi
+// 6 yüzlü akıl küpünün verisini ve [Yüz Dilim Yön] hareketlerini yöneten ana sınıf
 public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
 
-    // Kup olcu sabitleri
+    // Küpün değişmeyen temel ölçü sabitleri
     public static final int YUZ_SAYISI = 6;
     public static final int BOYUT = 3;
 
-    // Kup verisi ve gecmis alanlari
+    // Küpün renklerini [Yüz 0-5][Satır 0-2][Sütun 0-2] olarak tutan 3 boyutlu dizi
     private char[][][] matris;
+    // Oyuncunun yaptığı hamleleri geri alabilmek için sırayla tutan liste
     private List<String> hamleGecmisi;
+    // Son karıştırmada uygulanan hamlelerin metin kaydı
     private String sonKaristirma;
 
-    // Bos yapici metot
+    // Parametresiz yapıcı: çözülmüş halde sıfır bir küp oluşturur
     public AkilKupu() {
         this.matris = new char[YUZ_SAYISI][BOYUT][BOYUT];
         this.hamleGecmisi = new ArrayList<>();
@@ -25,13 +27,13 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         sifirla();
     }
 
-    // Karistirmali yapici metot
+    // Parametreli yapıcı: küpü oluşturur ve belirtilen sayı kadar karıştırılmış halde verir
     public AkilKupu(int karistirmaSayisi) {
         this();
         karistir(karistirmaSayisi);
     }
 
-    // Kupu baslangic haline dondurur
+    // KupYuzu enum'ındaki sabit renkleri kullanarak tüm yüzleri başlangıç durumuna döndürür
     @Override
     public void sifirla() {
         for (KupYuzu yuz : KupYuzu.values()) {
@@ -46,7 +48,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         hamleGecmisi.clear();
     }
 
-    // Kupu rastgele karistirir
+    // Belirtilen sayıda rastgele [Yüz Dilim Yön] komutu üretip küpü karıştırır
     @Override
     public void karistir(int hamleSayisi) {
         if (hamleSayisi <= 0) {
@@ -58,22 +60,24 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         for (int i = 0; i < hamleSayisi; i++) {
             int yuz = rnd.nextInt(6) + 1;
             int dilim = rnd.nextInt(6) + 1;
+            // Sütun seçildiyse (1-3) U veya D; satır seçildiyse (4-6) R veya L üretir
             char yon = (dilim <= 3) ? (rnd.nextBoolean() ? 'U' : 'D') : (rnd.nextBoolean() ? 'R' : 'L');
             String komut = yuz + " " + dilim + " " + yon;
             komutuCalistir(komut);
             sb.append(komut).append(" | ");
         }
         this.sonKaristirma = sb.toString();
+        // Karıştırma hamleleri oyuncunun hamlesi olmadığı için geçmişi temizliyoruz
         this.hamleGecmisi.clear();
     }
 
-    // Son karistirma adimlarini dondurur
+    // Son karıştırmada hangi hamlelerin yapıldığını metin olarak döndürür
     @Override
     public String sonKaristirmaAlgoritmasiniGetir() {
         return sonKaristirma.isEmpty() ? "Henuz karistirilmadi" : sonKaristirma;
     }
 
-    // Girilen hamleyi uygular
+    // Kullanıcının girdiği komutu önce doğrular, sonra küpe uygular ve geçmişe kaydeder
     @Override
     public void hamleYap(String hamleNotasyonu) {
         String temizKomut = dogrulaVeDuzenle(hamleNotasyonu);
@@ -81,7 +85,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         hamleGecmisi.add(temizKomut);
     }
 
-    // Son hamleyi geri alir
+    // Geçmişteki son hamleyi listeden çıkarır ve ters yönünü uygulayarak geri alır
     @Override
     public void hamleyiGeriAl() {
         if (hamleGecmisi.isEmpty()) {
@@ -90,19 +94,20 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         String son = hamleGecmisi.remove(hamleGecmisi.size() - 1);
         String[] parcalar = son.split(" ");
         char yon = parcalar[2].charAt(0);
+        // U <-> D ve R <-> L dönüşümü yaparak hamlenin tersini bulur
         char tersYon = (yon == 'U') ? 'D' : (yon == 'D') ? 'U' : (yon == 'R') ? 'L' : 'R';
         komutuCalistir(parcalar[0] + " " + parcalar[1] + " " + tersYon);
     }
 
-    // Kup cozuldu mu kontrol eder
+    // 6 yüzün her birindeki 9 karenin kendi içinde tek renk olup olmadığını kontrol eder
     @Override
     public boolean cozulduMu() {
         for (int y = 0; y < YUZ_SAYISI; y++) {
-            char referans = matris[y][0][0];
+            char referans = matris[y][0][0]; // Yüzün sol üst karesini örnek renk alır
             for (int i = 0; i < BOYUT; i++) {
                 for (int j = 0; j < BOYUT; j++) {
                     if (matris[y][i][j] != referans) {
-                        return false;
+                        return false; // Farklı tek bir kare bile varsa küp henüz çözülmemiştir
                     }
                 }
             }
@@ -110,7 +115,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         return true;
     }
 
-    // Komut formatini dogrular
+    // Klavyeden girilen metni parçalar ve [1-6] [1-6] [U/D/R/L] kurallarına göre denetler
     private String dogrulaVeDuzenle(String girdi) {
         if (girdi == null || girdi.trim().isEmpty()) {
             throw new GecersizHamleException("Hamle komutu bos olamaz! Ornek: 2 3 U");
@@ -120,6 +125,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
             throw new GecersizHamleException("Hatali format! [Yuz] [Dilim] [Yon] seklinde girin (Orn: 2 3 U)");
         }
 
+        // İlk iki parçanın rakam olup olmadığını kontrol eder
         int yuz, dilim;
         try {
             yuz = Integer.parseInt(parcalar[0]);
@@ -128,6 +134,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
             throw new GecersizHamleException("Yuz ve dilim 1-6 arasi rakam olmalidir!");
         }
 
+        // Yüz ve dilim numaralarının 1-6 aralığında olduğunu denetler
         if (yuz < 1 || yuz > 6 || dilim < 1 || dilim > 6) {
             throw new GecersizHamleException("Yuz ve dilim 1 ile 6 arasinda olmalidir!");
         }
@@ -138,6 +145,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         }
         char yon = yonStr.charAt(0);
 
+        // Dilim 1-3 ise sütundur (sadece U/D), dilim 4-6 ise satırdır (sadece R/L)
         if (dilim <= 3 && yon != 'U' && yon != 'D') {
             throw new GecersizHamleException("Sutun seciminde (1-3) yon sadece U (Yukari) veya D (Asagi) olabilir!");
         }
@@ -148,7 +156,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         return yuz + " " + dilim + " " + yon;
     }
 
-    // Komutu ilgili dondurme metoduna iletir
+    // Doğrulanmış komutu dilim numarasına göre sütun (1-3) veya satır (4-6) döndürmeye yollar
     private void komutuCalistir(String komut) {
         String[] p = komut.split(" ");
         int yuz = Integer.parseInt(p[0]);
@@ -156,70 +164,70 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         char yon = p[2].charAt(0);
 
         if (dilim <= 3) {
-            int sutun = dilim - 1;
+            int sutun = dilim - 1; // Kullanıcı 1-3 girer, dizi indeksi 0-2'dir
             sutunDondur(yuz, sutun, yon == 'U');
         } else {
-            int satir = dilim - 4;
+            int satir = dilim - 4; // Kullanıcı 4-6 girer, dizi indeksi 0-2'dir
             satirDondur(yuz, satir, yon == 'R');
         }
     }
 
-    // Dikey sutun dondurme islemi
+    // Seçilen yüzdeki dikey sütunu yukarı (1 kez) veya aşağı (3 kez yukarı) döndürür
     private void sutunDondur(int yuz, int col, boolean yukariMi) {
         int tekrar = yukariMi ? 1 : 3;
         for (int t = 0; t < tekrar; t++) {
             switch (yuz) {
-                case 3:
+                case 3: // Ön yüz dikey hareketi
                     kaydirOnDikey(col);
-                    if (col == 0) yuzuSaatYonuTersiCevir(1);
-                    if (col == 2) yuzuSaatYonundeCevir(3);
+                    if (col == 0) yuzuSaatYonuTersiCevir(1); // Sol kenar döndüyse Sol yüz (2) de döner
+                    if (col == 2) yuzuSaatYonundeCevir(3);   // Sağ kenar döndüyse Sağ yüz (4) de döner
                     break;
-                case 5:
+                case 5: // Arka yüzün yukarısı, Ön yüzün ters sütununun aşağısıyla aynıdır
                     sutunDondur(3, 2 - col, !yukariMi);
                     return;
-                case 1:
+                case 1: // Üst ve Alt yüzlerin dikey hareketi Ön yüzle aynı halkadadır
                 case 6:
                     sutunDondur(3, col, yukariMi);
                     return;
-                case 2:
+                case 2: // Sol yüz dikey hareketi
                     kaydirSolDikey(col);
-                    if (col == 0) yuzuSaatYonuTersiCevir(4);
-                    if (col == 2) yuzuSaatYonundeCevir(2);
+                    if (col == 0) yuzuSaatYonuTersiCevir(4); // Arka kenar döndüyse Arka yüz (5) de döner
+                    if (col == 2) yuzuSaatYonundeCevir(2);   // Ön kenar döndüyse Ön yüz (3) de döner
                     break;
-                case 4:
+                case 4: // Sağ yüzün yukarısı, Sol yüzün ters sütununun aşağısıyla aynıdır
                     sutunDondur(2, 2 - col, !yukariMi);
                     return;
             }
         }
     }
 
-    // Yatay satir dondurme islemi
+    // Seçilen yüzdeki yatay satırı sağa (1 kez) veya sola (3 kez sağa) döndürür
     private void satirDondur(int yuz, int row, boolean sagaMi) {
         int tekrar = sagaMi ? 1 : 3;
         for (int t = 0; t < tekrar; t++) {
             switch (yuz) {
-                case 2: case 3: case 4: case 5:
+                case 2: case 3: case 4: case 5: // Ortadaki 4 yüzün ortak yatay kuşağı
                     char[] gecici = matris[4][row].clone();
                     matris[4][row] = matris[3][row].clone();
                     matris[3][row] = matris[2][row].clone();
                     matris[2][row] = matris[1][row].clone();
                     matris[1][row] = gecici;
-                    if (row == 0) yuzuSaatYonuTersiCevir(0);
-                    if (row == 2) yuzuSaatYonundeCevir(5);
+                    if (row == 0) yuzuSaatYonuTersiCevir(0); // Üst satır döndüyse Üst yüz (1) de döner
+                    if (row == 2) yuzuSaatYonundeCevir(5);   // Alt satır döndüyse Alt yüz (6) de döner
                     break;
-                case 1:
+                case 1: // Üst yüzün yatay satırı Sol-Üst-Sağ-Alt halkasını çevirir
                     kaydirUstYatay(row);
                     if (row == 0) yuzuSaatYonuTersiCevir(4);
                     if (row == 2) yuzuSaatYonundeCevir(2);
                     break;
-                case 6:
+                case 6: // Alt yüzün yatay satırı Üst yüzün ters satırıyla aynıdır
                     satirDondur(1, 2 - row, !sagaMi);
                     return;
             }
         }
     }
 
-    // On dikey halkayi kaydirir
+    // Ön(2) -> Üst(0) -> Arka(4) -> Alt(5) yüzleri arasındaki dikey şeridi 1 adım yukarı kaydırır
     private void kaydirOnDikey(int col) {
         int arkaCol = 2 - col;
         char[] temp = {matris[0][0][col], matris[0][1][col], matris[0][2][col]};
@@ -229,7 +237,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         for (int i = 0; i < 3; i++) matris[4][2 - i][arkaCol] = temp[i];
     }
 
-    // Sol dikey halkayi kaydirir
+    // Sol(1) -> Üst(0) -> Sağ(3) -> Alt(5) yüzleri arasındaki dikey şeridi 1 adım yukarı kaydırır
     private void kaydirSolDikey(int col) {
         int ustRow = col;
         int sagCol = 2 - col;
@@ -241,7 +249,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         for (int i = 0; i < 3; i++) matris[3][i][sagCol] = temp[i];
     }
 
-    // Ust yatay halkayi kaydirir
+    // Üst(0) yüzün yatay satırını Sol-Üst-Sağ-Alt halkasında sağa kaydırır
     private void kaydirUstYatay(int row) {
         int solCol = row;
         int sagCol = 2 - row;
@@ -253,7 +261,7 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         for (int i = 0; i < 3; i++) matris[3][i][sagCol] = temp[i];
     }
 
-    // Yuzu saat yonunde 90 derece cevirir
+    // Kenar dilim döndüğünde bitişik yüzün 3x3 matrisini saat yönünde 90 derece çevirir
     private void yuzuSaatYonundeCevir(int idx) {
         char[][] yeni = new char[BOYUT][BOYUT];
         for (int i = 0; i < BOYUT; i++)
@@ -262,16 +270,16 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         matris[idx] = yeni;
     }
 
-    // Yuzu saat yonunun tersine cevirir
+    // Bitişik yüzü saat yönünün tersine 90 derece (3 kez saat yönünde) çevirir
     private void yuzuSaatYonuTersiCevir(int idx) {
         for (int k = 0; k < 3; k++) yuzuSaatYonundeCevir(idx);
     }
 
-    // Getter metotlari
+    // Küp matrisini ve hamle geçmişini dışarıdan okumak için getter metotları
     public char[][][] getMatris() { return matris; }
     public List<String> getHamleGecmisi() { return new ArrayList<>(hamleGecmisi); }
 
-    // Nesne ozetini dondurur
+    // Küpün güncel durumunu özet metin olarak döndürür
     @Override
     public String toString() {
         return "AkilKupu{cozulduMu=" + cozulduMu() + ", hamleSayisi=" + hamleGecmisi.size() + "}";
