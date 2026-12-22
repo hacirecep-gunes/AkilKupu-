@@ -18,33 +18,37 @@ import java.util.Scanner;
 
 // konsol menusunu ve oyun akisini yoneten ana sinif
 public class Main {
-    private static Scanner giris = new Scanner(System.in);
-    private static OyunYoneticisi oyunMerkezi = OyunYoneticisi.getInstance();
+    private static Scanner girdiAl = new Scanner(System.in);
+    private static OyunYoneticisi yonetici = OyunYoneticisi.getInstance();
 
     public static void main(String[] args) {
-        // skorlari arka planda belli araliklarla yedekleyen gorevi baslat
-        OtomatikKayitThread yedekIsi = new OtomatikKayitThread(
-                oyunMerkezi.getDosyaYoneticisi(), oyunMerkezi.getSkorDeposu());
-        Thread arkaPlanKayit = new Thread(yedekIsi);
-        arkaPlanKayit.setDaemon(true);
-        arkaPlanKayit.start();
+        // oyun acikken skorlari arkada yedekleyen thread'i baslatiyoruz
+        OtomatikKayitThread yedekGorevi = new OtomatikKayitThread(
+                yonetici.getDosyaYoneticisi(), yonetici.getSkorDeposu());
+        Thread yedekThread = new Thread(yedekGorevi);
+        yedekThread.setDaemon(true);
+        yedekThread.start();
 
-        System.out.println("=== AKIL KUPU OYUNU ===");
-        oyuncuTanimla();
+        System.out.println("=== AKIL KUPU OYUNUNA HOS GELDINIZ ===");
+        kullaniciSec();
 
-        boolean programAcik = true;
-        while (programAcik) {
-            System.out.println("\n--- MENU (" + oyunMerkezi.getAktifKullanici() + ") ---");
-            System.out.println("1 - Serbest Mod");
-            System.out.println("2 - Sureli Mod");
-            System.out.println("3 - Skor Tablosu (Puan)");
-            System.out.println("4 - Skor Tablosu (Sure)");
-            System.out.println("5 - Oyuncu Degistir");
-            System.out.println("0 - Cikis");
-            System.out.print("Secim: ");
+        String secim;
+        do {
+            System.out.println("\n--- ANA MENU (" + yonetici.getAktifKullanici() + ") ---");
+            System.out.println("1. Serbest Mod Oyna");
+            System.out.println("2. Sureli Mod Oyna");
+            System.out.println("3. Skor Tablosu (Puana Gore)");
+            System.out.println("4. Skor Tablosu (Sureye Gore)");
+            System.out.println("5. Kullanici Istatistikleri");
+            System.out.println("6. Son 7 Gunun Ozeti");
+            System.out.println("7. Son Skor Kaydini Sil");
+            System.out.println("8. Kullanici Degistir");
+            System.out.println("0. Cikis");
+            System.out.print("Seciminiz: ");
 
-            String tercih = giris.nextLine().trim();
-            switch (tercih) {
+            secim = girdiAl.nextLine().trim();
+
+            switch (secim) {
                 case "1":
                     serbestModAc();
                     break;
@@ -52,90 +56,107 @@ public class Main {
                     sureliModAc();
                     break;
                 case "3":
-                    tabloGoster(oyunMerkezi.puanaGoreSiraliSkorlar(), "PUANA GORE SKORLAR");
+                    skorTablosuYazdir(yonetici.puanaGoreSiraliSkorlar(), "PUANA GORE SIRALAMA");
                     break;
                 case "4":
-                    tabloGoster(oyunMerkezi.sureyeGoreSiraliSkorlar(), "SUREYE GORE SKORLAR");
+                    skorTablosuYazdir(yonetici.sureyeGoreSiraliSkorlar(), "SUREYE GORE SIRALAMA");
                     break;
                 case "5":
-                    oyuncuTanimla();
+                    yonetici.kullaniciIstatistikleriniYazdir();
+                    break;
+                case "6":
+                    yonetici.sonYediGunOzeti();
+                    break;
+                case "7":
+                    if (yonetici.sonKaydiSil()) {
+                        System.out.println("Son skor kaydi silindi.");
+                    } else {
+                        System.out.println("Silinecek kayit bulunamadi.");
+                    }
+                    break;
+                case "8":
+                    kullaniciSec();
                     break;
                 case "0":
-                    // cikmadan once son durumu yedekle ve thread'i durdur
-                    yedekIsi.yedekle();
-                    yedekIsi.durdur();
-                    programAcik = false;
-                    System.out.println("Oyun kapatildi, kayitlar guncellendi.");
+                    // cikmadan once son skorlari garantiye alip thread'in bitmesini bekliyoruz
+                    yedekGorevi.yedekle();
+                    yedekGorevi.durdur();
+                    yedekThread.interrupt();
+                    try {
+                        yedekThread.join(1000);
+                    } catch (InterruptedException kesilme) {
+                        Thread.currentThread().interrupt();
+                    }
+                    System.out.println("Oyun kapatildi. Skorlar kaydedildi.");
                     break;
                 default:
-                    System.out.println("Hatali secim, tekrar deneyin.");
+                    System.out.println("Gecersiz secim yaptiniz.");
+                    break;
             }
-        }
+        } while (!secim.equals("0"));
     }
 
-    // kullanicidan isim ve oyuncu tipini alip aktif kullanici olarak ayarlar
-    private static void oyuncuTanimla() {
-        System.out.print("Kullanici adi: ");
-        String isim = giris.nextLine().trim();
-        while (isim.length() == 0) {
-            System.out.print("Isim bos olamaz, tekrar girin: ");
-            isim = giris.nextLine().trim();
+    // oyuncu adini ve tipini alip yoneticiye kaydeder
+    private static void kullaniciSec() {
+        System.out.print("Kullanici adinizi girin: ");
+        String oyuncuAdi = girdiAl.nextLine().trim();
+        while (oyuncuAdi.length() == 0) {
+            System.out.print("Bos birakilamaz, tekrar girin: ");
+            oyuncuAdi = girdiAl.nextLine().trim();
         }
 
         System.out.print("Turnuva oyuncusu musunuz? (E/H): ");
-        String yanit = giris.nextLine().trim().toUpperCase();
+        String cevap = girdiAl.nextLine().trim().toUpperCase();
 
-        Kullanici yeniOyuncu;
-        if (yanit.equals("E")) {
-            System.out.print("Kulup adi: ");
-            String kulupAdi = giris.nextLine().trim();
+        Kullanici yeniKullanici;
+        if (cevap.equals("E")) {
+            System.out.print("Kulup adinizi girin: ");
+            String kulupAdi = girdiAl.nextLine().trim();
             if (kulupAdi.length() == 0) {
                 kulupAdi = "Bagimsiz";
             }
-            yeniOyuncu = new TurnuvaOyuncusu(isim, kulupAdi);
+            yeniKullanici = new TurnuvaOyuncusu(oyuncuAdi, kulupAdi);
         } else {
-            yeniOyuncu = new Oyuncu(isim);
+            yeniKullanici = new Oyuncu(oyuncuAdi);
         }
-        oyunMerkezi.kullaniciEkleVeSec(yeniOyuncu);
+        yonetici.kullaniciEkleVeSec(yeniKullanici);
     }
 
     private static void serbestModAc() {
-        int hamleSayisi = araliktakiSayiyiAl("Karistirma hamle sayisi (1-50): ", 1, 50);
-        SerbestOyun oyun = new SerbestOyun(oyunMerkezi.getAktifKullanici(), hamleSayisi);
+        int karistirmaSayisi = aralikliSayiAl("Karistirma hamle sayisi (Orn: 5): ", 1, 50);
+        SerbestOyun oyun = new SerbestOyun(yonetici.getAktifKullanici(), karistirmaSayisi);
         oyunuOynat(oyun, null);
     }
 
     private static void sureliModAc() {
-        int hamleSayisi = araliktakiSayiyiAl("Karistirma hamle sayisi (1-50): ", 1, 50);
-        int maxSure = araliktakiSayiyiAl("Sure siniri saniye (10-3600): ", 10, 3600);
-        SureliOyun oyun = new SureliOyun(oyunMerkezi.getAktifKullanici(), hamleSayisi, maxSure);
+        int karistirmaSayisi = aralikliSayiAl("Karistirma hamle sayisi (Orn: 5): ", 1, 50);
+        int maxSure = aralikliSayiAl("Maksimum sure (saniye, Orn: 120): ", 10, 3600);
+        SureliOyun oyun = new SureliOyun(yonetici.getAktifKullanici(), karistirmaSayisi, maxSure);
 
-        // sureli modda geri sayim yapacak thread'i baslat
         OyunZamanlayici sayac = new OyunZamanlayici(oyun);
         sayac.start();
         oyunuOynat(oyun, sayac);
     }
 
-    // kup cozulene ya da sure bitene kadar hamle alinan ana dongu
-    private static void oyunuOynat(Oyun aktifOyun, OyunZamanlayici sayac) {
-        System.out.println("\nMod: " + aktifOyun.oyunModuAdi());
-        System.out.println("Karistirma: " + aktifOyun.getKup().sonKaristirmaAlgoritmasiniGetir());
-        System.out.println("Hamle ornegi: 2 3 U  (Yuz 1-6, Dilim 1-6, Yon U/D/R/L)");
-        System.out.println("Diger komutlar: geri (son hamleyi al), cik (menuye don)");
+    // kup cozulene ya da sure bitene kadar hamle alan dongu
+    private static void oyunuOynat(Oyun oyun, OyunZamanlayici sayac) {
+        System.out.println("\nMod: " + oyun.oyunModuAdi());
+        System.out.println("Karistirma: " + oyun.getKup().sonKaristirmaAlgoritmasiniGetir());
+        System.out.println("Hamle formati: [Yuz 1-6] [Dilim 1-6] [Yon U/D/R/L] (Orn: 2 3 U)");
+        System.out.println("Komutlar: 'geri' (son hamleyi geri al), 'cik' (oyundan cik)");
 
-        while (!aktifOyun.getKup().cozulduMu() && !aktifOyun.sureDolduMu()) {
-            KupCizici.kupuCiz(aktifOyun.getKup());
-            System.out.println("Sure: " + aktifOyun.gecenSureSaniye() + " sn | Hamle: "
-                    + aktifOyun.getKup().getHamleGecmisi().size());
-            System.out.print("Hamle: ");
-            String komut = giris.nextLine().trim();
+        while (!oyun.getKup().cozulduMu() && !oyun.sureDolduMu()) {
+            KupCizici.kupuCiz(oyun.getKup());
+            System.out.println("Gecen Sure: " + oyun.gecenSureSaniye() + " sn | Hamle: " + oyun.getKup().getHamleGecmisi().size());
+            System.out.print("Hamleniz: ");
+            String hamleMetni = girdiAl.nextLine().trim();
 
-            if (aktifOyun.sureDolduMu()) {
+            if (oyun.sureDolduMu()) {
                 break;
             }
 
-            if (komut.equalsIgnoreCase("cik")) {
-                System.out.println("Menuye donuldu.");
+            if (hamleMetni.equalsIgnoreCase("cik")) {
+                System.out.println("Oyundan cikildi.");
                 if (sayac != null) {
                     sayac.durdur();
                 }
@@ -143,11 +164,11 @@ public class Main {
             }
 
             try {
-                if (komut.equalsIgnoreCase("geri")) {
-                    aktifOyun.getKup().hamleyiGeriAl();
+                if (hamleMetni.equalsIgnoreCase("geri")) {
+                    oyun.getKup().hamleyiGeriAl();
                     System.out.println("Son hamle geri alindi.");
                 } else {
-                    aktifOyun.getKup().hamleYap(komut);
+                    oyun.getKup().hamleYap(hamleMetni);
                 }
             } catch (GecersizHamleException hata) {
                 System.out.println("Hata: " + hata.getMessage());
@@ -157,34 +178,34 @@ public class Main {
         if (sayac != null) {
             sayac.durdur();
         }
-        aktifOyun.oyunuBitir();
-        KupCizici.kupuCiz(aktifOyun.getKup());
+        oyun.oyunuBitir();
+        KupCizici.kupuCiz(oyun.getKup());
 
-        // oyun cozulduyse puani hesaplayip skor dosyasina kaydet
-        if (aktifOyun.isTamamlandiMi()) {
-            int toplamHamle = aktifOyun.getKup().getHamleGecmisi().size();
-            long gecenSure = Math.max(1, aktifOyun.gecenSureSaniye());
-            double puan = aktifOyun.getOyuncu().puanHesapla(toplamHamle, gecenSure);
+        // oyun bittiyse puani hesaplayip skor dosyasina ekliyoruz
+        if (oyun.isTamamlandiMi()) {
+            int toplamHamle = oyun.getKup().getHamleGecmisi().size();
+            long gecenSure = Math.max(1, oyun.gecenSureSaniye());
+            double kazanilanPuan = oyun.getOyuncu().puanHesapla(toplamHamle, gecenSure);
 
-            System.out.println("Tebrikler, kup cozuldu! Puan: " + puan);
+            System.out.println("Tebrikler! Kup cozuldu. Puaniniz: " + kazanilanPuan);
             CozumKaydi yeniKayit = new CozumKaydi(
-                    aktifOyun.getOyuncu().getKullaniciAdi(),
-                    aktifOyun.oyunModuAdi(),
+                    oyun.getOyuncu().getKullaniciAdi(),
+                    oyun.oyunModuAdi(),
                     toplamHamle,
                     gecenSure,
-                    puan,
+                    kazanilanPuan,
                     LocalDateTime.now()
             );
-            oyunMerkezi.yeniSkorKaydet(yeniKayit);
+            yonetici.yeniSkorKaydet(yeniKayit);
         } else {
-            System.out.println("Sure bitti, kup cozulemedi.");
+            System.out.println("Sure doldu! Kup cozulemedi.");
         }
     }
 
-    private static void tabloGoster(List<CozumKaydi> skorlar, String baslik) {
+    private static void skorTablosuYazdir(List<CozumKaydi> skorlar, String baslik) {
         System.out.println("\n=== " + baslik + " ===");
-        if (skorlar.size() == 0) {
-            System.out.println("Kayitli skor yok.");
+        if (yonetici.listeBoyutuGetir(skorlar) == 0) {
+            System.out.println("Henuz kayitli skor bulunmuyor.");
             return;
         }
         int sira = 0;
@@ -194,18 +215,18 @@ public class Main {
         }
     }
 
-    // belirlenen alt ve ust sinir arasinda gecerli sayi alir
-    private static int araliktakiSayiyiAl(String uyari, int altSinir, int ustSinir) {
+    // kullanicidan sadece belirtilen aralikta sayi almak icin
+    private static int aralikliSayiAl(String mesaj, int altSinir, int ustSinir) {
         while (true) {
-            System.out.print(uyari);
+            System.out.print(mesaj);
             try {
-                int girilen = Integer.parseInt(giris.nextLine().trim());
+                int girilen = Integer.parseInt(girdiAl.nextLine().trim());
                 if (girilen >= altSinir && girilen <= ustSinir) {
                     return girilen;
                 }
-                System.out.println(altSinir + " ile " + ustSinir + " arasinda bir sayi girin.");
+                System.out.println("Lutfen " + altSinir + " ile " + ustSinir + " arasinda bir sayi girin.");
             } catch (NumberFormatException hata) {
-                System.out.println("Lutfen gecerli bir tam sayi yazin.");
+                System.out.println("Gecersiz sayi girdiniz.");
             }
         }
     }
