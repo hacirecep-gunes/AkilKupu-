@@ -12,17 +12,20 @@ import service.OtomatikKayitThread;
 import service.OyunYoneticisi;
 import service.OyunZamanlayici;
 import util.KupCizici;
+import util.PuanYardimcisi;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
-// konsol menusunu ve oyun akisini yoneten ana sinif
+// konsol menusunu ve oyun akisini yoneten sinif
 public class Main {
     private static Scanner girdiAl = new Scanner(System.in);
     private static OyunYoneticisi yonetici = OyunYoneticisi.getInstance();
 
     public static void main(String[] args) {
-        // oyun acikken skorlari arkada yedekleyen thread'i baslatiyoruz
+        // arkada skorlari yedekleyen thread
         OtomatikKayitThread yedekGorevi = new OtomatikKayitThread(
                 yonetici.getDosyaYoneticisi(), yonetici.getSkorDeposu());
         Thread yedekThread = new Thread(yedekGorevi);
@@ -78,7 +81,6 @@ public class Main {
                     kullaniciSec();
                     break;
                 case "0":
-                    // cikmadan once son skorlari garantiye alip thread'in bitmesini bekliyoruz
                     yedekGorevi.yedekle();
                     yedekGorevi.durdur();
                     yedekThread.interrupt();
@@ -96,7 +98,6 @@ public class Main {
         } while (!secim.equals("0"));
     }
 
-    // oyuncu adini ve tipini alip yoneticiye kaydeder
     private static void kullaniciSec() {
         System.out.print("Kullanici adinizi girin: ");
         String oyuncuAdi = girdiAl.nextLine().trim();
@@ -138,7 +139,6 @@ public class Main {
         oyunuOynat(oyun, sayac);
     }
 
-    // kup cozulene ya da sure bitene kadar hamle alan dongu
     private static void oyunuOynat(Oyun oyun, OyunZamanlayici sayac) {
         System.out.println("\nMod: " + oyun.oyunModuAdi());
         System.out.println("Karistirma: " + oyun.getKup().sonKaristirmaAlgoritmasiniGetir());
@@ -181,13 +181,23 @@ public class Main {
         oyun.oyunuBitir();
         KupCizici.kupuCiz(oyun.getKup());
 
-        // oyun bittiyse puani hesaplayip skor dosyasina ekliyoruz
         if (oyun.isTamamlandiMi()) {
             int toplamHamle = oyun.getKup().getHamleGecmisi().size();
             long gecenSure = Math.max(1, oyun.gecenSureSaniye());
             double kazanilanPuan = oyun.getOyuncu().puanHesapla(toplamHamle, gecenSure);
 
             System.out.println("Tebrikler! Kup cozuldu. Puaniniz: " + kazanilanPuan);
+
+            float verim = PuanYardimcisi.oranBul(toplamHamle, gecenSure);
+            byte seviye = PuanYardimcisi.seviyeBul(kazanilanPuan);
+            System.out.printf("Verim: %.2f | Seviye: %d\n", verim, seviye);
+
+            // turnuva oyuncusuysa kulup bilgisini goster (instanceof + downcasting)
+            if (oyun.getOyuncu() instanceof TurnuvaOyuncusu) {
+                TurnuvaOyuncusu turnuva = (TurnuvaOyuncusu) oyun.getOyuncu();
+                System.out.println("Turnuva kulubu: " + turnuva.getKulupAdi());
+            }
+
             CozumKaydi yeniKayit = new CozumKaydi(
                     oyun.getOyuncu().getKullaniciAdi(),
                     oyun.oyunModuAdi(),
@@ -208,14 +218,17 @@ public class Main {
             System.out.println("Henuz kayitli skor bulunmuyor.");
             return;
         }
+        Set<String> farkliOyuncular = new HashSet<>();
         int sira = 0;
         while (sira < skorlar.size()) {
-            System.out.println((sira + 1) + ". " + skorlar.get(sira).kayitOzetiGetir());
+            CozumKaydi k = skorlar.get(sira);
+            farkliOyuncular.add(k.getOyuncuAdi());
+            System.out.println((sira + 1) + ". " + k.kayitOzetiGetir());
             sira++;
         }
+        System.out.println("Toplam farkli oyuncu sayisi: " + farkliOyuncular.size());
     }
 
-    // kullanicidan sadece belirtilen aralikta sayi almak icin
     private static int aralikliSayiAl(String mesaj, int altSinir, int ustSinir) {
         while (true) {
             System.out.print(mesaj);

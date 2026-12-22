@@ -2,16 +2,15 @@ package service;
 
 import exception.DosyaIslemException;
 import model.CozumKaydi;
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
-// oyun skorlarini metin belgesinde saklamak ve geri getirmek icin
+// skorlari dosyaya yazip okumak icin
 public class DosyaYoneticisi {
     private String hedefYol;
 
@@ -19,7 +18,6 @@ public class DosyaYoneticisi {
         this.hedefYol = hedefYol;
     }
 
-    // thread cakismasi olmasin diye synchronized ekledik
     public synchronized void kayitlariYaz(List<CozumKaydi> skorListesi) throws DosyaIslemException {
         BufferedWriter dosyaYazici = null;
         try {
@@ -27,17 +25,16 @@ public class DosyaYoneticisi {
             int sira = 0;
             while (sira < skorListesi.size()) {
                 CozumKaydi tekKayit = skorListesi.get(sira);
-                // sadece kurallara uyan gecerli kayitlari yaz
-                if (tekKayit.gecerliKayitMi()) {
-                    dosyaYazici.write(tekKayit.dosyaFormatinaCevir());
-                    dosyaYazici.newLine();
-                }
                 sira++;
+                if (!tekKayit.gecerliKayitMi()) {
+                    continue;
+                }
+                dosyaYazici.write(tekKayit.dosyaFormatinaCevir());
+                dosyaYazici.newLine();
             }
         } catch (IOException hata) {
-            throw new DosyaIslemException("Skor dosyasi yazilirken sorun cikti: " + hata.getMessage());
+            throw new DosyaIslemException("Dosya yazilamadi: " + hata.getMessage());
         } finally {
-            // is bitince dosyayi kapatmayi unutmuyoruz
             if (dosyaYazici != null) {
                 try {
                     dosyaYazici.close();
@@ -47,40 +44,28 @@ public class DosyaYoneticisi {
         }
     }
 
-    // program acildiginda onceden kaydedilmis skorlari okur
+    // try-with-resources ve Scanner(File) ile okuma
     public synchronized List<CozumKaydi> kayitlariOku() throws DosyaIslemException {
         List<CozumKaydi> bulunanSkorlar = new ArrayList<>();
         File kayitDosyasi = new File(hedefYol);
 
-        // ilk defa calisiyorsa dosya olmayabilir, bos liste don
         if (!kayitDosyasi.exists()) {
             return bulunanSkorlar;
         }
 
-        BufferedReader satirOkuyucu = null;
-        try {
-            satirOkuyucu = new BufferedReader(new FileReader(kayitDosyasi));
-            String okunanSatir = satirOkuyucu.readLine();
-            while (okunanSatir != null) {
-                String temizSatir = okunanSatir.trim();
-                // bos satir denk gelirse nesneye cevirmeye calisma
-                if (temizSatir.length() > 0) {
-                    CozumKaydi skor = CozumKaydi.dosyadanOku(temizSatir);
-                    if (skor != null) {
-                        bulunanSkorlar.add(skor);
-                    }
+        try (Scanner dosyaOkuyucu = new Scanner(kayitDosyasi)) {
+            while (dosyaOkuyucu.hasNextLine()) {
+                String temizSatir = dosyaOkuyucu.nextLine().trim();
+                if (temizSatir.length() == 0) {
+                    continue;
                 }
-                okunanSatir = satirOkuyucu.readLine();
+                CozumKaydi skor = CozumKaydi.dosyadanOku(temizSatir);
+                if (skor != null) {
+                    bulunanSkorlar.add(skor);
+                }
             }
         } catch (IOException hata) {
-            throw new DosyaIslemException("Eski skorlar okunurken sorun cikti: " + hata.getMessage());
-        } finally {
-            if (satirOkuyucu != null) {
-                try {
-                    satirOkuyucu.close();
-                } catch (IOException ignored) {
-                }
-            }
+            throw new DosyaIslemException("Eski skorlar okunamadi: " + hata.getMessage());
         }
 
         return bulunanSkorlar;
