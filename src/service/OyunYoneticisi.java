@@ -172,6 +172,10 @@ public class OyunYoneticisi {
         return seciliKullanici;
     }
 
+    public List<Kullanici> getOyuncuListesi() {
+        return oyuncuListesi;
+    }
+
     public VeriDeposu<CozumKaydi> getSkorDeposu() {
         return kayitDeposu;
     }

@@ -99,6 +99,49 @@ public class Main {
     }
 
     private static void kullaniciSec() {
+        List<Kullanici> kayitlilar = yonetici.getOyuncuListesi();
+
+        // program ilk acildiginda kayitli yoksa misafir mi kullanici mi diye sor
+        if (kayitlilar.isEmpty()) {
+            System.out.println("\n1. Misafir olarak gir");
+            System.out.println("2. Kullanici girisi");
+            System.out.print("Seciminiz: ");
+            String girisTipi = girdiAl.nextLine().trim();
+
+            if (girisTipi.equals("1")) {
+                yonetici.kullaniciEkleVeSec(new Oyuncu("Misafir"));
+                System.out.println("Misafir olarak giris yapildi.");
+            } else {
+                yeniKullaniciOlustur();
+            }
+            return;
+        }
+
+        // sonradan kullanici degistir deyince cikacak menu
+        System.out.println("\n1. Kayitli kullanicidan sec");
+        System.out.println("2. Yeni kullanici olustur");
+        System.out.println("3. Misafir olarak devam et");
+        System.out.print("Seciminiz: ");
+        String altSecim = girdiAl.nextLine().trim();
+
+        if (altSecim.equals("1")) {
+            for (int i = 0; i < kayitlilar.size(); i++) {
+                System.out.println((i + 1) + ". " + kayitlilar.get(i));
+            }
+            int secilenNo = aralikliSayiAl("Kullanici numarasi: ", 1, kayitlilar.size());
+            yonetici.kullaniciEkleVeSec(kayitlilar.get(secilenNo - 1));
+            System.out.println("Aktif kullanici: " + yonetici.getAktifKullanici());
+        } else if (altSecim.equals("2")) {
+            yeniKullaniciOlustur();
+        } else if (altSecim.equals("3")) {
+            yonetici.kullaniciEkleVeSec(new Oyuncu("Misafir"));
+            System.out.println("Misafir olarak gecis yapildi.");
+        } else {
+            System.out.println("Gecersiz secim, mevcut kullanici ile devam ediliyor.");
+        }
+    }
+
+    private static void yeniKullaniciOlustur() {
         System.out.print("Kullanici adinizi girin: ");
         String oyuncuAdi = girdiAl.nextLine().trim();
         while (oyuncuAdi.length() == 0) {
