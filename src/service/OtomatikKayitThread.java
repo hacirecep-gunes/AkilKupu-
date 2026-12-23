@@ -4,10 +4,11 @@ import exception.DosyaIslemException;
 import model.CozumKaydi;
 import java.util.List;
 
-// oyun oynanirken belirli araliklarla skorlari yedekleyen thread sinifi
+// Oyun açıkken belirli aralıklarla skorları arka planda dosyaya yedekleyen thread görevi.
 public class OtomatikKayitThread implements Runnable {
-    private DosyaYoneticisi dosyaIsleyici;
-    private VeriDeposu<CozumKaydi> kayitDeposu;
+    // Kilit olarak kullanılan referansların sonradan değişmemesi için final yapıldı.
+    private final DosyaYoneticisi dosyaIsleyici;
+    private final VeriDeposu<CozumKaydi> kayitDeposu;
     private volatile boolean calismaDurumu;
 
     public OtomatikKayitThread(DosyaYoneticisi dosyaIsleyici, VeriDeposu<CozumKaydi> kayitDeposu) {
@@ -16,31 +17,34 @@ public class OtomatikKayitThread implements Runnable {
         this.calismaDurumu = true;
     }
 
+    // Thread durdurulana kadar 30 saniyede bir yedekleme yapar.
     @Override
     public void run() {
         while (calismaDurumu) {
             try {
-                // 30 saniye bekleyip yedekleme yapiyoruz
                 Thread.sleep(30000);
                 yedekle();
             } catch (InterruptedException kesilme) {
-                // program kapanirken thread uyandirilirsa donguden cik
+                // Program kapanırken interrupt gönderildiğinde döngüyü sonlandırır.
                 calismaDurumu = false;
             }
         }
     }
 
-    // ayni anda dosyaya yazma cakismasi olmasin diye synchronized kullandik
+    // Liste kopyalama ve dosyaya yazma aynı kilit altında yapılır;
+    // böylece eski bir kopyanın yeni yazılan skoru ezmesi engellenir.
     public synchronized void yedekle() {
-        try {
-            List<CozumKaydi> guncelListe = kayitDeposu.tumunuGetir();
-            dosyaIsleyici.kayitlariYaz(guncelListe);
-        } catch (DosyaIslemException hata) {
-            System.out.println("Yedekleme sirasinda hata oldu: " + hata.getMessage());
+        synchronized (kayitDeposu) {
+            try {
+                List<CozumKaydi> guncelListe = kayitDeposu.tumunuGetir();
+                dosyaIsleyici.kayitlariYaz(guncelListe);
+            } catch (DosyaIslemException hata) {
+                System.out.println("Yedekleme sirasinda hata oldu: " + hata.getMessage());
+            }
         }
     }
 
-    // cikis yapildiginda donguyu guvenli sekilde sonlandirir
+    // Döngünün güvenli şekilde bitmesi için çalışma bayrağını kapatır.
     public void durdur() {
         this.calismaDurumu = false;
     }

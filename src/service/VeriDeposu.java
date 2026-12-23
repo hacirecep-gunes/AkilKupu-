@@ -4,36 +4,47 @@ import model.Kaydedilebilir;
 import java.util.ArrayList;
 import java.util.List;
 
-// Kaydedilebilir arayuzunu uygulayan nesneleri bellekte tutan generic depo sinifi
+// Kaydedilebilir arayüzünü uygulayan nesneleri bellekte thread güvenli şekilde tutan generic depo sınıfı.
 public class VeriDeposu<T extends Kaydedilebilir> {
-    // Kayitlarin tutuldugu ana liste
     private final List<T> kayitlar;
+
     public VeriDeposu() {
         this.kayitlar = new ArrayList<>();
     }
 
-    // Bos olmayan ve format kontrolunden gecen kayitlari listeye ekler
-    public void ekle(T eleman) {
+    // Boş olmayan ve geçerlilik kontrolünden geçen kayıtları listeye ekler.
+    public synchronized void ekle(T eleman) {
         if (eleman != null && eleman.gecerliKayitMi()) {
             kayitlar.add(eleman);
         }
     }
 
-    // Belirtilen kaydi listeden cikarir
-    public boolean sil(T eleman) {
+    // Belirtilen kaydı listeden çıkarır.
+    public synchronized boolean sil(T eleman) {
         return kayitlar.remove(eleman);
     }
 
-    // Orijinal listeyi disaridan degisime karsi korumak icin kopyasini dondurur
-    public List<T> tumunuGetir() {
+    // Son eklenen kaydı tek adımda silip döndürür; liste boşsa null döner.
+    // Kontrol ve silme aynı kilit içinde yapıldığı için araya başka thread giremez.
+    public synchronized T sonElemaniSil() {
+        if (kayitlar.isEmpty()) {
+            return null;
+        }
+        return kayitlar.remove(kayitlar.size() - 1);
+    }
+
+    // Dışarıdan doğrudan listeye müdahale edilmemesi ve thread çakışması olmaması için kopya döndürür.
+    public synchronized List<T> tumunuGetir() {
         return new ArrayList<>(kayitlar);
     }
 
-    public int kayitSayisi() {
+    // Depodaki toplam kayıt sayısını döndürür.
+    public synchronized int kayitSayisi() {
         return kayitlar.size();
     }
 
-    public void temizle() {
+    // Depodaki tüm kayıtları temizler.
+    public synchronized void temizle() {
         kayitlar.clear();
     }
 }
