@@ -21,12 +21,12 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
-// Konsol menusunu, kullanici secimini ve oyun akisini yoneten ana sinif.
+// Konsol menüsünü, kullanıcı seçimini ve oyun akışını yöneten ana sınıf.
 public class Main {
     private static Scanner girdiAl = new Scanner(System.in);
     private static OyunYoneticisi yonetici = OyunYoneticisi.getInstance();
 
-    // Arka plan yedekleme thread'ini baslatir ve cikis secilene kadar ana menuyu calistirir.
+    // Arka plan yedekleme thread'ini başlatır ve çıkış seçilene kadar ana menüyü çalıştırır.
     public static void main(String[] args) {
         OtomatikKayitThread yedekGorevi = new OtomatikKayitThread(
                 yonetici.getDosyaYoneticisi(), yonetici.getSkorDeposu());
@@ -51,6 +51,7 @@ public class Main {
             System.out.println("9. Son 7 Gunun Ozeti");
             System.out.println("10. Son Skor Kaydini Sil");
             System.out.println("11. Kullanici Degistir");
+            System.out.println("12. Nasil Oynanir?");
             System.out.println("0. Cikis");
             System.out.print("Seciminiz: ");
 
@@ -94,8 +95,11 @@ public class Main {
                 case "11":
                     kullaniciSec();
                     break;
+                case "12":
+                    nasilOynanirYazdir();
+                    break;
                 case "0":
-                    // Cikmadan once son skorlari yedekleyip thread'in kapanmasini bekliyoruz.
+                    // Çıkmadan önce son skorları yedekleyip thread'in kapanmasını bekliyoruz.
                     yedekGorevi.yedekle();
                     yedekGorevi.durdur();
                     yedekThread.interrupt();
@@ -115,7 +119,7 @@ public class Main {
         girdiAl.close();
     }
 
-    // Ilk acilista misafir veya kullanici girisi sorar; sonrasinda kayitli/yeni/misafir sectirir.
+    // İlk açılışta misafir veya kullanıcı girişi sorar; sonrasında kayıtlı/yeni/misafir seçtirir.
     private static void kullaniciSec() {
         List<Kullanici> kayitlilar = yonetici.getOyuncuListesi();
 
@@ -162,14 +166,14 @@ public class Main {
         }
     }
 
-    // Kullanici adi ve turnuva bilgisini dogrulayarak yeni Oyuncu veya TurnuvaOyuncusu olusturur.
+    // Kullanıcı adı ve turnuva bilgisini doğrulayarak yeni Oyuncu veya TurnuvaOyuncusu oluşturur.
     private static void yeniKullaniciOlustur() {
         while (true) {
             try {
                 System.out.print("Kullanici adinizi girin: ");
                 String oyuncuAdi = girdiAl.nextLine().trim();
 
-                // E veya H disinda hatali bir giris yapilirsa varsayilan oyuncu acmamak icin tekrar sorar.
+                // E veya H dışında hatalı bir giriş yapılırsa varsayılan oyuncu açmamak için tekrar sorar.
                 String cevap;
                 while (true) {
                     System.out.print("Turnuva oyuncusu musunuz? (E/H): ");
@@ -202,14 +206,14 @@ public class Main {
         }
     }
 
-    // Karistirma sayisini alip sure siniri olmayan serbest oyun modunu baslatir.
+    // Karıştırma sayısını alıp süre sınırı olmayan serbest oyun modunu başlatır.
     private static void serbestModAc() {
         int karistirmaSayisi = aralikliSayiAl("Karistirma hamle sayisi (Orn: 5): ", 1, 50);
         SerbestOyun oyun = new SerbestOyun(yonetici.getAktifKullanici(), karistirmaSayisi);
         oyunuOynat(oyun, null);
     }
 
-    // Karistirma sayisi ve sure sinirini alip zamanlayici thread'i ile sureli modu baslatir.
+    // Karıştırma sayısı ve süre sınırını alıp zamanlayıcı thread'i ile süreli modu başlatır.
     private static void sureliModAc() {
         int karistirmaSayisi = aralikliSayiAl("Karistirma hamle sayisi (Orn: 5): ", 1, 50);
         int maxSure = aralikliSayiAl("Maksimum sure (saniye, Orn: 120): ", 10, 3600);
@@ -220,9 +224,9 @@ public class Main {
         oyunuOynat(oyun, sayac);
     }
 
-    // Kup cozulene, sure dolana veya kullanici cikana kadar hamleleri alip sonucu kaydeder.
+    // Küp çözülene, süre dolana veya kullanıcı çıkana kadar hamleleri alıp sonucu kaydeder.
     private static void oyunuOynat(Oyun oyun, OyunZamanlayici sayac) {
-        // Kup islemleri dogrudan arayuz (interface) turunden referanslarla yurutulur.
+        // Küpün hamle ve karıştırma işlemleri ilgili arayüzler üzerinden gerçekleştirilir.
         HamleYapilabilir hamleAraci = oyun.getKup();
         Karistirilabilir karistirmaAraci = oyun.getKup();
 
@@ -294,7 +298,7 @@ public class Main {
                     : PuanYardimcisi.sureyiYaz(gecenSure);
             System.out.println("Tebrikler! Kup cozuldu. Sure: " + sureMetni + " | Puaniniz: " + kazanilanPuan);
 
-            // Turnuva oyuncusuysa kulup bilgisini gosterir ve bonus carpanini verime ekler.
+            // Turnuva oyuncusuysa kulüp bilgisini gösterir ve bonus çarpanını verime ekler.
             float verim;
             if (oyun.getOyuncu() instanceof TurnuvaOyuncusu) {
                 TurnuvaOyuncusu turnuva = (TurnuvaOyuncusu) oyun.getOyuncu();
@@ -331,7 +335,7 @@ public class Main {
         }
     }
 
-    // Sureli oyun sayacini durdurur ve thread'in tamamen sonlanmasini en fazla 1 saniye bekler.
+    // Süreli oyun sayacını durdurur ve thread'in tamamen sonlanmasını en fazla 1 saniye bekler.
     private static void sayaciDurdurVeBekle(OyunZamanlayici sayac) {
         if (sayac == null) {
             return;
@@ -344,14 +348,14 @@ public class Main {
         }
     }
 
-    // Skor listesini ve HashSet ile hesaplanan benzersiz kayit/oyuncu sayilarini yazdirir.
+    // Skor listesini ve benzersiz kayıt/oyuncu sayılarını yazdırır.
     private static void skorTablosuYazdir(List<CozumKaydi> skorlar, String baslik) {
         System.out.println("\n=== " + baslik + " ===");
         if (yonetici.listeBoyutuGetir(skorlar) == 0) {
             System.out.println("Henuz kayitli skor bulunmuyor.");
             return;
         }
-        // CozumKaydi sinifindaki equals() ve hashCode() metotlari burada dogrudan kullanilir.
+        // Aynı kabul edilen kayıtların tekrar sayılmasını önlemek için HashSet kullanılır.
         Set<CozumKaydi> benzersizKayitlar = new HashSet<>(skorlar);
         Set<String> farkliOyuncular = new HashSet<>();
         for (int i = 0; i < skorlar.size(); i++) {
@@ -363,7 +367,7 @@ public class Main {
                 + " | Farkli oyuncu sayisi: " + farkliOyuncular.size());
     }
 
-    // Iki generic metodu (ilkNKaydiGetir ve listeyiYazdir) kullanarak en iyi 3 skoru gosterir.
+    // En yüksek puana sahip üç kaydı ekrana getirir.
     private static void enIyiUcSkoruYazdir() {
         System.out.println("\n=== EN IYI 3 SKOR (PUANA GORE) ===");
         List<CozumKaydi> sirali = yonetici.puanaGoreSiraliSkorlar();
@@ -375,7 +379,7 @@ public class Main {
         yonetici.listeyiYazdir(ilkUc);
     }
 
-    // Kullanicidan yalnizca belirtilen alt ve ust sinir araliginda bir tam sayi alir.
+    // Kullanıcıdan yalnızca belirtilen alt ve üst sınır aralığında bir tam sayı alır.
     private static int aralikliSayiAl(String mesaj, int altSinir, int ustSinir) {
         while (true) {
             System.out.print(mesaj);
@@ -389,5 +393,85 @@ public class Main {
                 System.out.println("Gecersiz sayi girdiniz.");
             }
         }
+    }
+
+    // Oyunun amacını, hamle notasyonunu, yön mantığını ve puanlamayı ayrıntılı gösterir.
+    private static void nasilOynanirYazdir() {
+        System.out.println("\n================================================================");
+        System.out.println("                    AKIL KUPU - NASIL OYNANIR?");
+        System.out.println("================================================================");
+        System.out.println();
+        System.out.println("1) OYUNUN AMACI");
+        System.out.println("   Karistirilmis 6 yuzlu (3x3) kupu hamlelerle dondurerek her");
+        System.out.println("   yuzdeki 9 kareyi tek renk haline getirmektir.");
+        System.out.println();
+        System.out.println("2) YUZ NUMARALARI VE RENKLERI (ACIK SABLON)");
+        System.out.println("   Ekranda kup su sekilde acilmis olarak gosterilir:");
+        System.out.println();
+        System.out.println("                     [1: UST (W)]");
+        System.out.println("   [2: SOL (O)]  [3: ON (G)]  [4: SAG (R)]  [5: ARKA (B)]");
+        System.out.println("                     [6: ALT (Y)]");
+        System.out.println();
+        System.out.println("   Renk kodlari: W = Beyaz | O = Turuncu | G = Yesil");
+        System.out.println("                 R = Kirmizi | B = Mavi  | Y = Sari");
+        System.out.println("   (Not: Bazi terminallerde O harfi mor/magenta tonunda gorunur.)");
+        System.out.println();
+        System.out.println("3) HAMLE FORMATI: [Yuz] [Dilim] [Yon]");
+        System.out.println("   Her hamle arasinda bosluk olan 3 parcayla yazilir.");
+        System.out.println("   Buyuk veya kucuk harf fark etmez (Orn: 3 4 r == 3 4 R).");
+        System.out.println();
+        System.out.println("   - Yuz (1-6): Hangi yuze bakarak hamle yaptiginiz.");
+        System.out.println("   - Dilim (1-6):");
+        System.out.println("       1, 2, 3 -> Dikey sutunlar (soldan saga)");
+        System.out.println("       4, 5, 6 -> Yatay satirlar (yukaridan asagi)");
+        System.out.println("   - Yon:");
+        System.out.println("       Sutun (1-3) sectiyseniz -> U (Yukari) veya D (Asagi)");
+        System.out.println("       Satir (4-6) sectiyseniz -> R (Sag)    veya L (Sol)");
+        System.out.println();
+        System.out.println("   Ornek yuz numaralandirmasi:");
+        System.out.println("           1 2 3");
+        System.out.println("         4 [ G G G ]");
+        System.out.println("         5 [ G G G ]");
+        System.out.println("         6 [ G G G ]");
+        System.out.println();
+        System.out.println("   Ornek hamleler:");
+        System.out.println("     3 3 U -> 3. yuzun (ON) 3. sutununu (sag sutun) YUKARI cevirir.");
+        System.out.println("     3 4 R -> 3. yuzun (ON) 4. satirini (ust satir) SAGA cevirir.");
+        System.out.println("     2 2 D -> 2. yuzun (SOL) 2. sutununu (orta sutun) ASAGI cevirir.");
+        System.out.println("     1 6 L -> 1. yuzun (UST) 6. satirini (alt satir) SOLA cevirir.");
+        System.out.println();
+        System.out.println("4) SAG, SOL, YUKARI, ASAGI NEYE GORE? (ONEMLI)");
+        System.out.println("   Tum yonler SENIN EKRANA BAKIS ACINA goredir:");
+        System.out.println("   - R (Sag)    -> Secilen satiri ekranda senin sagina kaydirir.");
+        System.out.println("   - L (Sol)    -> Secilen satiri ekranda senin soluna kaydirir.");
+        System.out.println("   - U (Yukari) -> Secilen sutunu ekranda yukari kaydirir.");
+        System.out.println("   - D (Asagi)  -> Secilen sutunu ekranda asagi kaydirir.");
+        System.out.println("   Kup 3: ON yuzu sana, 1: UST yuzu yukari bakiyormus gibi tutulur.");
+        System.out.println("   Bu nedenle 2: SOL senin solun, 4: SAG senin sagindir.");
+        System.out.println();
+        System.out.println("5) OYUN MODLARI");
+        System.out.println("   - Serbest Mod: Sure siniri yoktur (karistirma: 1-50 hamle).");
+        System.out.println("   - Sureli Mod : Belirlenen sure bitmeden cozulmelidir");
+        System.out.println("                  (karistirma: 1-50 hamle, sure: 10-3600 sn).");
+        System.out.println();
+        System.out.println("6) OYUN ICI KOMUTLAR");
+        System.out.println("   - geri   : Son yaptiginiz hamleyi geri alir.");
+        System.out.println("   - gecmis : O oyunda yaptiginiz tum hamleleri listeler.");
+        System.out.println("   - cik    : Skoru kaydetmeden ana menuye doner.");
+        System.out.println();
+        System.out.println("7) PUANLAMA, BONUS VE SEVIYE");
+        System.out.println("   - Hamle puani : 1000 - (hamle * 10)  [en az 100 puan]");
+        System.out.println("   - Sure puani  : 500 - (sure * 2)     [en az 50 puan]");
+        System.out.println("   - Turnuva oyuncusu puanlari 1.25x bonus carpani alir.");
+        System.out.println("   - Seviye: 500 alti -> Seviye 1 | 500+ -> Seviye 3 | 800+ -> Seviye 5");
+        System.out.println("   - Her 5 oyunda bir kilometre tasi bildirimi gosterilir.");
+        System.out.println();
+        System.out.println("8) KAYIT BILGISI");
+        System.out.println("   - Skorlar 'data/skorlar.txt' dosyasina kalici kaydedilir");
+        System.out.println("     ve arka planda otomatik yedeklenir.");
+        System.out.println("   - Kullanici profilleri program acikken bellekte tutulur.");
+        System.out.println("   - Ana menudeki seceneklerle skorlari puan, sure, hamle ve");
+        System.out.println("     tarihe gore siralayabilir; istatistikleri inceleyebilirsiniz.");
+        System.out.println("================================================================");
     }
 }

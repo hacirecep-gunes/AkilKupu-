@@ -44,7 +44,7 @@ public class DosyaYoneticisi {
         }
     }
 
-    // try-with-resources ve Scanner(File) ile okuma
+    // Dosyadaki kayıtları okuyarak belleğe aktarır.
     public synchronized List<CozumKaydi> kayitlariOku() throws DosyaIslemException {
         List<CozumKaydi> bulunanSkorlar = new ArrayList<>();
         File kayitDosyasi = new File(hedefYol);

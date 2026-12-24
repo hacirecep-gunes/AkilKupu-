@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Oyun akışını, kullanıcı listesini ve skorları tek merkezden yöneten Singleton sınıfı.
+// Oyun akışını, kullanıcı listesini ve skorları tek merkezden yöneten sınıf.
 public class OyunYoneticisi {
     private static OyunYoneticisi tekYonetici;
 
@@ -25,7 +25,7 @@ public class OyunYoneticisi {
     // Kullanıcı adına göre skorları gruplamak için iç içe koleksiyon yapısı.
     private Map<String, List<CozumKaydi>> kullaniciSkorHaritasi;
 
-    // Dışarıdan new ile ikinci bir örnek açılmasını engellemek için private yapıldı (Singleton).
+    // Yönetici sınıfının yeni bir örneğinin doğrudan oluşturulmasını engeller.
     private OyunYoneticisi() {
         this.kayitDeposu = new VeriDeposu<>();
         this.oyuncuListesi = new ArrayList<>();
@@ -42,7 +42,7 @@ public class OyunYoneticisi {
         eskiSkorlariYukle();
     }
 
-    // Uygulama boyunca yalnızca tek bir OyunYoneticisi örneği döndürür.
+    // Uygulama genelinde ortak yönetici nesnesine erişim sağlar.
     public static synchronized OyunYoneticisi getInstance() {
         if (tekYonetici == null) {
             tekYonetici = new OyunYoneticisi();
@@ -142,28 +142,28 @@ public class OyunYoneticisi {
         }
     }
 
-    // Skorları doğal sıralamaya (Comparable - yüksek puan önce) göre döndürür.
+    // Skorları yüksek puandan düşük puana doğru sıralar.
     public List<CozumKaydi> puanaGoreSiraliSkorlar() {
         List<CozumKaydi> sirali = kayitDeposu.tumunuGetir();
         Collections.sort(sirali);
         return sirali;
     }
 
-    // Skorları en kısa süreden en uzuna doğru (Comparator) sıralar.
+    // Skorları en kısa süreden en uzuna doğru sıralar.
     public List<CozumKaydi> sureyeGoreSiraliSkorlar() {
         List<CozumKaydi> sirali = kayitDeposu.tumunuGetir();
         sirali.sort(CozumKaydi.sureyeGoreSirala());
         return sirali;
     }
 
-    // Skorları en az hamle sayısından en fazlaya doğru (Comparator) sıralar.
+    // Skorları en az hamle sayısından en fazlaya doğru sıralar.
     public List<CozumKaydi> hamleyeGoreSiraliSkorlar() {
         List<CozumKaydi> sirali = kayitDeposu.tumunuGetir();
         sirali.sort(CozumKaydi.hamleyeGoreSirala());
         return sirali;
     }
 
-    // Anonim iç sınıf Comparator ile skorları en yeni tarihten en eskiye doğru sıralar.
+    // Skor kayıtlarını oluşturulma tarihine göre en yeniden eskiye sıralar.
     public List<CozumKaydi> tariheGoreSiraliSkorlar() {
         List<CozumKaydi> sirali = kayitDeposu.tumunuGetir();
         sirali.sort(new Comparator<CozumKaydi>() {
@@ -178,7 +178,7 @@ public class OyunYoneticisi {
         return sirali;
     }
 
-    // entrySet ile her kullanıcının toplam kayıtlı çözüm sayısını yazdırır.
+    // Her kullanıcının toplam kayıtlı çözüm sayısını yazdırır.
     public synchronized void kullaniciIstatistikleriniYazdir() {
         if (kullaniciSkorHaritasi.isEmpty()) {
             System.out.println("Henuz istatistik olusmadi.");
@@ -189,7 +189,7 @@ public class OyunYoneticisi {
         }
     }
 
-    // Tarih çıkarma (minusDays), karşılaştırma (isAfter) ve formatlama ile son 7 günün özetini verir.
+    // Son 7 gün içinde tamamlanan çözümlerin sayısını ekrana yazar.
     public void sonYediGunOzeti() {
         LocalDateTime simdi = LocalDateTime.now();
         LocalDateTime birHaftaOnce = simdi.minusDays(7);
@@ -205,19 +205,19 @@ public class OyunYoneticisi {
         System.out.println("Son 7 gun (" + birHaftaOnce.format(format) + " sonrasi) cozum sayisi: " + sayac);
     }
 
-    // Wildcard (?) kullanımı: herhangi bir tipteki listenin eleman sayısını döndürür.
+    // Farklı türlerdeki listelerin eleman sayısını hesaplar.
     public int listeBoyutuGetir(List<?> liste) {
         return liste == null ? 0 : liste.size();
     }
 
-    // Generic metot 1: verilen listedeki tüm elemanları konsola yazdırır.
+    // Listedeki elemanları sırayla konsola yazdırır.
     public <T> void listeyiYazdir(List<T> liste) {
         for (T eleman : liste) {
             System.out.println(eleman);
         }
     }
 
-    // Generic metot 2: verilen listenin en fazla ilk N elemanını yeni bir liste olarak döndürür.
+    // Listenin belirtilen sayıdaki ilk elemanını yeni bir listeye aktarır.
     public <T> List<T> ilkNKaydiGetir(List<T> liste, int adet) {
         List<T> sonuc = new ArrayList<>();
         if (liste == null || adet <= 0) {

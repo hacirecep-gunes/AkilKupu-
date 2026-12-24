@@ -17,7 +17,7 @@ public class PuanYardimcisi {
         return oranBul(hamle, sure, KATSAYI);
     }
 
-    // Farklı bir çarpan değeriyle verimlilik oranını hesaplar (overload 1).
+    // Belirtilen bonus çarpanını kullanarak verimlilik oranını hesaplar.
     public static float oranBul(int hamle, long sure, float carpan) {
         if (hamle < altSinir || sure <= 0) {
             return 0.0f;
@@ -36,7 +36,7 @@ public class PuanYardimcisi {
         return 1;
     }
 
-    // İstenirse puan detayını da içeren seviye metni döndürür (overload 2).
+    // Oyuncunun seviyesini puan bilgisiyle birlikte açıklar.
     public static String seviyeBul(double puan, boolean detayli) {
         byte s = seviyeBul(puan);
         return detayli ? "Seviye " + s + " (Puan: " + puan + ")" : "Seviye " + s;
@@ -47,7 +47,7 @@ public class PuanYardimcisi {
         return saniye + " saniye";
     }
 
-    // İstenirse süreyi dakika ve saniye olarak biçimlendirir (overload 3).
+    // Süreyi dakika ve saniye biçiminde gösterir.
     public static String sureyiYaz(long saniye, boolean detayli) {
         if (detayli) {
             long dakika = saniye / 60;

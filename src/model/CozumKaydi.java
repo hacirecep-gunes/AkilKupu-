@@ -25,18 +25,18 @@ public class CozumKaydi implements Kaydedilebilir, Comparable<CozumKaydi> {
         this.tarihSaat = tarihSaat;
     }
 
-    // Varsayılan sıralama (Comparable): En yüksek puandan en düşüğe doğru sıralar
+    // Kayıtlar puanlarına göre büyükten küçüğe sıralanır.
     @Override
     public int compareTo(CozumKaydi diger) {
         return Double.compare(diger.puan, this.puan);
     }
 
-    // Alternatif sıralama 1 (Comparator): En kısa sürede bitireni en üste alır
+    // Daha kısa sürede tamamlanan kayıtları öncelikli hâle getirir.
     public static Comparator<CozumKaydi> sureyeGoreSirala() {
         return Comparator.comparingLong(CozumKaydi::getSureSaniye);
     }
 
-    // Alternatif sıralama 2 (Comparator): En az hamle yapanı en üste alır
+    // Daha az hamleyle tamamlanan kayıtları öncelikli hâle getirir.
     public static Comparator<CozumKaydi> hamleyeGoreSirala() {
         return Comparator.comparingInt(CozumKaydi::getHamleSayisi);
     }

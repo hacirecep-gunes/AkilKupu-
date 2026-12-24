@@ -275,8 +275,18 @@ public class AkilKupu implements Karistirilabilir, HamleYapilabilir {
         for (int k = 0; k < 3; k++) yuzuSaatYonundeCevir(idx);
     }
 
-    // Küp matrisini ve hamle geçmişini dışarıdan okumak için getter metotları
-    public char[][][] getMatris() { return matris; }
+    // Dışarıdan yapılan değişikliklerin gerçek küpü bozmaması için derin kopya döndürür
+    public char[][][] getMatris() {
+        char[][][] kopya = new char[YUZ_SAYISI][BOYUT][BOYUT];
+        for (int i = 0; i < YUZ_SAYISI; i++) {
+            for (int j = 0; j < BOYUT; j++) {
+                kopya[i][j] = matris[i][j].clone();
+            }
+        }
+        return kopya;
+    }
+
+    // Hamle geçmişini dışarıdan doğrudan değiştirilemeyecek kopya liste olarak döndürür
     public List<String> getHamleGecmisi() { return new ArrayList<>(hamleGecmisi); }
 
     // Küpün güncel durumunu özet metin olarak döndürür
